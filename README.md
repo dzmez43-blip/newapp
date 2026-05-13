@@ -15,7 +15,7 @@ This repo is a SwiftUI **source tree** (no `.xcodeproj` is committed). Drop the 
 
 ## QA Checklist coverage
 
-This codebase implements the full app-dev QA checklist:
+This codebase implements the full app-dev QA checklist. **See [CHECKLIST.md](CHECKLIST.md) for an item-by-item map to the code.**
 
 | Category | Where it lives |
 |---|---|
