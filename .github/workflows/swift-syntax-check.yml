@@ -1,0 +1,31 @@
+name: Swift syntax check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  syntax:
+    name: Parse all .swift files
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Swift version
+        run: swift --version
+
+      # Parse-only check: catches syntax errors and most type mistakes
+      # without needing an Xcode project. Fast (~10s for this repo).
+      - name: Frontend parse
+        run: |
+          set -euo pipefail
+          fail=0
+          while IFS= read -r f; do
+            if ! swiftc -frontend -parse "$f" >/dev/null 2>err.txt; then
+              echo "::error file=$f::Parse failed"
+              cat err.txt
+              fail=1
+            fi
+          done < <(find Lumen -name '*.swift' -type f | sort)
+          exit "$fail"
