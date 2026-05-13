@@ -1,40 +1,50 @@
-# Lumen
+# ScrollVault
 
-A daily journaling + insights iOS app built in SwiftUI. Premium AI tier behind a RevenueCat / Stripe paywall.
+A personal vault for the things you scroll past. Save tweets, TikToks, Reels,
+links, screenshots, and voice memos. ScrollVault extracts the text (OCR +
+transcription + link unfurling), embeds it, and lets you find anything by
+**meaning**, not keyword. Ask "that miso recipe" — it finds it.
 
-This repo is a SwiftUI **source tree** (no `.xcodeproj` is committed). Drop the `Lumen/` folder into a new iOS App target in Xcode 15+ (iOS 17+) and you're running.
+## Status
 
-## Getting started
+Foundation phase. The repo is wired for a senior iOS team to pick up and ship.
 
-1. Xcode → **File ▸ New ▸ Project ▸ iOS App** (SwiftUI, Swift, no Core Data, no tests required).
-2. Delete the auto-generated `ContentView.swift` and `*App.swift`.
-3. Drag the entire `Lumen/` folder from this repo into the project (Copy items if needed, Create groups).
-4. Set the deployment target to **iOS 17.0**.
-5. Add the **RevenueCat** Swift package (optional — service already has a stub fallback) at `https://github.com/RevenueCat/purchases-ios`.
-6. Build & run.
+- `docs/` — product spec, architecture, roadmap, decisions
+- `ios/` — modular SwiftUI app (Swift Package Manager workspace)
+- `backend/` — Firebase Functions (TypeScript, Node 20)
+- `firebase/` — Firestore + Storage rules, indexes, emulator config
+- `.github/workflows/` — CI for iOS, backend, and Swift package tests
 
-## QA Checklist coverage
+See [`docs/SPEC.md`](docs/SPEC.md) for the product, [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+for the system, and [`docs/ROADMAP.md`](docs/ROADMAP.md) for what ships when.
 
-This codebase implements the full app-dev QA checklist:
+## Quick start
 
-| Category | Where it lives |
-|---|---|
-| Navigation (tabs, back, deep links, no orphans) | `Navigation/RootTabView.swift`, `Navigation/Router.swift`, `Navigation/DeepLink.swift` |
-| Buttons (action, pressed scale, haptics, disabled, loading) | `Components/PrimaryButton.swift`, `Components/HapticManager.swift` |
-| States (skeleton, empty, error+retry, offline, success) | `Components/Skeleton.swift`, `Components/EmptyState.swift`, `Components/ErrorState.swift`, `Services/NetworkMonitor.swift` |
-| Paywall (plan toggle, purchase, restore, dismiss, error banner auto-dismiss) | `Features/Paywall/PaywallView.swift`, `Features/Paywall/PaywallViewModel.swift` |
-| Dark Mode (ThemeManager, no hardcoded black/white, glass, themed tab bar) | `Theme/*` |
-| Admin (7-tap easter egg, Keychain-only keys, sandbox toggle) | `Features/Admin/AdminView.swift`, `Services/KeychainStore.swift`, `Services/AdminConfig.swift` |
-| Performance (LazyVStack, AsyncImage, debounced search 300ms, task cancel, memory warnings) | `Features/Journal/JournalListView.swift`, `Services/DebouncedText.swift`, `AppState.swift` |
+```bash
+# iOS (requires macOS + Xcode 16)
+cd ios && open ScrollVault.xcodeproj
+# or for the SPM workspace:
+swift build --package-path ios
 
-## Architecture
+# Backend
+cd backend && npm install && npm run build
 
-- **MVVM**, one `ObservableObject` view-model per feature.
-- `AppState` is the single root environment object.
-- All colors flow through `ThemeManager` — there are zero `Color.black` / `Color.white` literals in feature code.
-- All async buttons use `PrimaryButton` which owns the loading + disabled + haptic + pressed-scale logic.
-- All network-shaped calls go through `JournalService` / `PurchaseService`, which surface `.idle / .loading / .success / .empty / .error` so views can render the right state.
+# Firebase emulators
+firebase emulators:start
+```
+
+## Required secrets
+
+| Key | Where | Purpose |
+| --- | --- | --- |
+| `OPENAI_API_KEY` | Functions config | Embeddings + transcription |
+| `REVENUECAT_PUBLIC_API_KEY` | iOS `Secrets.xcconfig` | Subscriptions |
+| `REVENUECAT_WEBHOOK_SECRET` | Functions config | Subscription webhooks |
+| `STRIPE_SECRET_KEY` | Functions config | Web admin billing only |
+| `GoogleService-Info.plist` | `ios/App/Resources/` | Firebase iOS SDK |
+
+None of these are committed. See [`docs/SECRETS.md`](docs/SECRETS.md).
 
 ## License
 
-MIT.
+Proprietary. All rights reserved.

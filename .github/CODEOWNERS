@@ -1,0 +1,16 @@
+# Default — everyone gets reviewed by the platform team.
+* @scrollvault/platform
+
+# Domain and service contracts: changes here ripple through everything.
+ios/Packages/Core/**           @scrollvault/platform-leads
+
+# Backend has higher blast radius (cost, security).
+backend/**                     @scrollvault/platform-leads
+firebase.json                  @scrollvault/platform-leads
+firebase/**                    @scrollvault/platform-leads
+
+# Design system changes need design eyes.
+ios/Packages/DesignSystem/**   @scrollvault/design
+
+# CI / tooling
+.github/workflows/**           @scrollvault/platform-leads

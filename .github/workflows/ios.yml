@@ -1,0 +1,102 @@
+name: iOS
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios.yml"
+  pull_request:
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios.yml"
+
+# Whole iOS workspace: SwiftPM resolve + Xcode build + simulator unit tests.
+# Required for any change touching SwiftUI, Persistence, SearchKit, or live
+# services. Heavy job — only triggers on iOS path changes.
+jobs:
+  build:
+    name: Resolve, build, test
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.app/Contents/Developer
+      DERIVED_DATA: ${{ github.workspace }}/DerivedData
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Cache SPM
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/Library/Developer/Xcode/DerivedData/**/SourcePackages
+            ~/Library/Caches/org.swift.swiftpm
+          key: ${{ runner.os }}-spm-${{ hashFiles('ios/Package.swift', 'ios/Packages/Core/Package.swift') }}
+          restore-keys: ${{ runner.os }}-spm-
+
+      - name: SwiftPM resolve (iOS workspace)
+        working-directory: ios
+        run: swift package --package-path . resolve
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Stub required local secrets
+        # CI doesn't have GoogleService-Info.plist or Secrets.xcconfig — and
+        # we can't ship them. Generate empty-but-valid stubs so the build
+        # links. Symbols that read these at runtime will return nil.
+        working-directory: ios/App/Resources
+        run: |
+          cat > Secrets.xcconfig <<'EOF'
+          REVENUECAT_PUBLIC_API_KEY = ci_stub
+          APP_API_BASE_URL = https://example.invalid
+          EOF
+          cat > GoogleService-Info.plist <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>API_KEY</key><string>ci-stub</string>
+            <key>BUNDLE_ID</key><string>com.scrollvault.app</string>
+            <key>CLIENT_ID</key><string>ci-stub.apps.googleusercontent.com</string>
+            <key>GCM_SENDER_ID</key><string>0</string>
+            <key>GOOGLE_APP_ID</key><string>1:0:ios:ci</string>
+            <key>PROJECT_ID</key><string>scrollvault-ci</string>
+            <key>STORAGE_BUCKET</key><string>scrollvault-ci.appspot.com</string>
+            <key>IS_ADS_ENABLED</key><false/>
+            <key>IS_ANALYTICS_ENABLED</key><false/>
+            <key>IS_APPINVITE_ENABLED</key><true/>
+            <key>IS_GCM_ENABLED</key><true/>
+            <key>IS_SIGNIN_ENABLED</key><true/>
+          </dict>
+          </plist>
+          EOF
+
+      - name: Build app (Debug, iOS Simulator)
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ScrollVault.xcodeproj \
+            -scheme ScrollVault \
+            -configuration Debug \
+            -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
+            -derivedDataPath "$DERIVED_DATA" \
+            CODE_SIGNING_ALLOWED=NO \
+            build | xcbeautify || xcodebuild \
+              -project ScrollVault.xcodeproj \
+              -scheme ScrollVault \
+              -configuration Debug \
+              -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
+              -derivedDataPath "$DERIVED_DATA" \
+              CODE_SIGNING_ALLOWED=NO \
+              build

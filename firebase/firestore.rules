@@ -1,0 +1,105 @@
+rules_version = '2';
+
+// Default-deny security rules. Every read or write must match an explicit
+// `allow` block, must come from an authenticated user, and must come from
+// an App-Check-attested client.
+//
+// Test these rules with:
+//   firebase emulators:exec --only firestore "npm test --prefix firebase/test"
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---- helpers ----------------------------------------------------------
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAppCheckValid() {
+      return request.app_check != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isImmutableServerOnly() {
+      // Fields that only Cloud Functions may write. The client never sets them.
+      return !('subscription' in request.resource.data.diff(resource.data).affectedKeys())
+          && !('subscriptionTier' in request.resource.data.diff(resource.data).affectedKeys());
+    }
+
+    // ---- /users/{uid} -----------------------------------------------------
+
+    match /users/{uid} {
+      // Owner can read their own user doc. Everything else is denied.
+      allow read: if isAppCheckValid() && isOwner(uid);
+
+      // Owner can create their record on first sign-in. Subscription fields
+      // must be omitted on the create — Functions write them.
+      allow create: if isAppCheckValid()
+                    && isOwner(uid)
+                    && !('subscription' in request.resource.data)
+                    && !('subscriptionTier' in request.resource.data);
+
+      // Owner can update *only* the fields they're allowed to change.
+      // The subscription mirror is server-managed.
+      allow update: if isAppCheckValid()
+                    && isOwner(uid)
+                    && isImmutableServerOnly();
+
+      allow delete: if false; // deletes go through the deleteAccount function
+
+      // ---- /users/{uid}/items/{itemId} -------------------------------------
+
+      match /items/{itemId} {
+        allow read, list: if isAppCheckValid() && isOwner(uid);
+
+        allow create: if isAppCheckValid()
+                      && isOwner(uid)
+                      && request.resource.data.ownerId == uid
+                      && request.resource.data.id == itemId
+                      && request.resource.data.createdAt is timestamp
+                      && request.resource.data.updatedAt is timestamp;
+
+        allow update: if isAppCheckValid()
+                      && isOwner(uid)
+                      && resource.data.ownerId == uid
+                      && request.resource.data.ownerId == uid
+                      && request.resource.data.updatedAt is timestamp;
+
+        allow delete: if isAppCheckValid()
+                      && isOwner(uid)
+                      && resource.data.ownerId == uid;
+      }
+
+      // ---- /users/{uid}/quotas/{day} (server-only) -------------------------
+      match /quotas/{day} {
+        allow read:  if isAppCheckValid() && isOwner(uid);
+        allow write: if false; // only Functions write here
+      }
+
+      // ---- /users/{uid}/embeddings/{itemId} --------------------------------
+      // Per-item vectors. Stored separately so we can list items without
+      // pulling vector blobs.
+      match /embeddings/{itemId} {
+        allow read: if isAppCheckValid() && isOwner(uid);
+        allow write: if isAppCheckValid()
+                     && isOwner(uid)
+                     && request.resource.data.itemId == itemId;
+      }
+    }
+
+    // ---- /embeddings_cache (server-only) ----------------------------------
+    // Content-addressed embedding cache. Functions write; nobody reads from
+    // the client (clients call the embedText callable instead).
+    match /embeddings_cache/{hash} {
+      allow read, write: if false;
+    }
+
+    // ---- catch-all --------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

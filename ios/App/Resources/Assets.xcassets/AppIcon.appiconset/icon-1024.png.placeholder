@@ -1,0 +1,9 @@
+Replace with a real 1024x1024 PNG before TestFlight upload.
+
+Suggested asset spec:
+  - Solid background using svBrand (~#5246E5).
+  - Centered "S" wordmark in white SF Pro Rounded Bold, 60% canvas.
+  - No alpha channel. No transparent corners — Apple rounds them.
+
+Once you have icon-1024.png, drop it next to this file and remove this
+placeholder. Xcode reads only the .png as referenced by Contents.json.

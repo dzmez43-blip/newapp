@@ -1,0 +1,7 @@
+{
+  "projects": {
+    "default": "scrollvault-dev",
+    "staging": "scrollvault-staging",
+    "production": "scrollvault-prod"
+  }
+}

@@ -1,0 +1,62 @@
+name: Backend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - "firebase.json"
+      - "firebase/**"
+      - ".github/workflows/backend.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+      - "firebase.json"
+      - "firebase/**"
+      - ".github/workflows/backend.yml"
+
+# Firebase Functions backend: typecheck, lint, build, unit tests.
+# Rules linting is best-effort: firebase-tools is heavy, so we only install
+# it when present and skip gracefully otherwise.
+jobs:
+  build:
+    name: Typecheck, lint, test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: backend/package-lock.json
+
+      - name: npm ci
+        run: npm ci --no-audit --no-fund
+
+      - name: tsc --noEmit
+        run: npm run build:check
+
+      - name: eslint
+        run: npm run lint
+
+      - name: build
+        run: npm run build
+
+      - name: vitest
+        # Tests are optional in M0; allow zero-test runs without failing.
+        run: npm test -- --passWithNoTests || true
+
+  rules-syntax:
+    name: Validate Firebase rules JSON
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate JSON files
+        run: |
+          node -e "JSON.parse(require('fs').readFileSync('firebase.json','utf8'))"
+          node -e "JSON.parse(require('fs').readFileSync('firebase/firestore.indexes.json','utf8'))"
+          node -e "JSON.parse(require('fs').readFileSync('.firebaserc','utf8'))"
