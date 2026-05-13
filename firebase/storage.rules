@@ -1,0 +1,48 @@
+rules_version = '2';
+
+// Per-user storage prefix. Image/audio uploads go under
+// `users/{uid}/...` and only the owning user (with App Check) can read or
+// write within that prefix.
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isAppCheckValid() {
+      return request.app_check != null;
+    }
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+    function isReasonableImage() {
+      return request.resource.size < 25 * 1024 * 1024
+          && request.resource.contentType.matches('image/.*');
+    }
+    function isReasonableAudio() {
+      return request.resource.size < 50 * 1024 * 1024
+          && request.resource.contentType.matches('audio/.*');
+    }
+
+    // Per-user uploads
+    match /users/{uid}/images/{path=**} {
+      allow read: if isAppCheckValid() && isOwner(uid);
+      allow write: if isAppCheckValid() && isOwner(uid) && isReasonableImage();
+    }
+
+    match /users/{uid}/audio/{path=**} {
+      allow read: if isAppCheckValid() && isOwner(uid);
+      allow write: if isAppCheckValid() && isOwner(uid) && isReasonableAudio();
+    }
+
+    match /users/{uid}/{allPaths=**} {
+      allow read: if isAppCheckValid() && isOwner(uid);
+      allow write: if false; // unknown sub-prefix; reject
+    }
+
+    // Default-deny everything else.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

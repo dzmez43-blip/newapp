@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- Sign in with Apple -->
+    <key>com.apple.developer.applesignin</key>
+    <array>
+        <string>Default</string>
+    </array>
+
+    <!-- App Groups: shared with the share extension -->
+    <key>com.apple.security.application-groups</key>
+    <array>
+        <string>group.com.scrollvault.app</string>
+    </array>
+
+    <!-- Universal links domains. The associated-domains file lives at the
+         API host: <APP_API_BASE_URL>/.well-known/apple-app-site-association -->
+    <key>com.apple.developer.associated-domains</key>
+    <array>
+        <string>applinks:scrollvault.app</string>
+    </array>
+
+    <!-- App Check & Push (placeholder, enabled when we wire push) -->
+    <key>aps-environment</key>
+    <string>development</string>
+</dict>
+</plist>

@@ -1,26 +1,45 @@
-# Xcode
-build/
+# --- Swift / Xcode -----------------------------------------------------------
+.build/
+.swiftpm/
 DerivedData/
 *.xcodeproj/xcuserdata/
 *.xcworkspace/xcuserdata/
 *.xcuserstate
 *.xcuserdatad/
-*.moved-aside
-
-# Swift Package Manager
-.build/
-Packages/
 Package.resolved
-*.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/
-.swiftpm/
+.netrc
 
-# CocoaPods / Carthage (in case)
-Pods/
-Carthage/Build/
+# --- Secrets -----------------------------------------------------------------
+*.xcconfig.local
+ios/App/Resources/GoogleService-Info.plist
+ios/App/Resources/Secrets.xcconfig
+backend/.runtimeconfig.json
+backend/.env
+backend/.env.*
+!backend/.env.example
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
 
-# macOS
+# --- Node --------------------------------------------------------------------
+node_modules/
+backend/lib/
+backend/coverage/
+*.tsbuildinfo
+npm-debug.log*
+
+# --- macOS / IDE -------------------------------------------------------------
 .DS_Store
-
-# Editor
-.vscode/
 .idea/
+.vscode/
+*.swp
+*.swo
+
+# --- Coverage / build artifacts ---------------------------------------------
+coverage/
+*.profraw
+*.profdata
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/**/*.png
+fastlane/test_output/
